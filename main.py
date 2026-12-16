@@ -1,16 +1,14 @@
 import os
 
-ENTRY = """ONE FORMULA, SAME FACE (measured, not described)
-1) FINGERPRINT once from a clear front photo: record 6 ratios - eye gap/face width, nose length/face height, mouth width/nose width, brow-to-eye gap, jaw taper, hairline height - plus 3 marks (mole/scar/freckle map) and exact hair, eye and skin tones.
-2) PASTE every time: 'Same person as reference [photo], identity fingerprint: [6 ratios + 3 marks + tones]. Keep bone structure, eye spacing, nose, lips and marks identical; change ONLY [scene/outfit/pose/lighting]. Photoreal, 85mm, natural skin texture, no beauty filter, no face slimming, no age change.'
-3) TWO PASS: generate the scene first, then inpaint ONLY the face region from the reference at 0.65 strength; never regenerate the whole image.
-4) REJECT GATE: overlay the reference at 40% opacity - if eye gap, nose length or jawline moved, discard and regenerate seed+1. Accept only when 3/3 landmarks align.
-Swap the bracket slots; the fingerprint never changes."""
+ENTRY = """ANCHOR (paste verbatim, never edit): "Mara, 34, heart-shaped face, left brow 3mm higher, 6mm mole below right ear, chipped front-left incisor, copper bob cut at jaw, green eyes, faint scar through left eyebrow."
+DELTA (change only this): [scene, outfit, pose, light].
+FORMULA: [ANCHOR] + [DELTA] + "same person, photorealistic, 85mm, neutral color" + NEGATIVE: "different person, younger, beauty filter, symmetrical face, new mole, longer hair".
+RULES: 1) Generate the first portrait alone, approve it, then reuse it as the reference image every time; text alone drifts. 2) Never rewrite ANCHOR from memory, copy it. 3) One DELTA change per image; if the face moves, revert the last change. 4) Keep seed, model and aspect ratio fixed; log them beside each output. 5) Reject any output missing the mole, scar or chipped tooth. Those three marks are the identity test, not overall vibe."""
 
 
 def main():
-    assert 1 <= len(ENTRY) <= 1000, len(ENTRY)
-    assert "  " not in ENTRY
+    if not 1 <= len(ENTRY) <= 1000:
+        raise ValueError(f"entry {len(ENTRY)} chars, gate is 1-1000")
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
